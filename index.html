@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Call Center Multi-Server Simulation</title>
+
+    <!-- Bootstrap 5 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css"/>
+  </head>
+  <body>
+
+    <!-- ==================== TOPBAR ==================== -->
+    <div class="topbar">
+      <div class="container">
+        <div class="topbar-inner">
+          <div class="topbar-icon"><i class="bi bi-headset"></i></div>
+          <div>
+            <p class="topbar-title">Call Center Multi-Server Simulation</p>
+            <p class="topbar-sub">Discrete-Event Queue Model &mdash; Multi-Server System</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MAIN ==================== -->
+    <div class="container" style="max-width:1200px; padding-top:28px; padding-bottom:48px;">
+
+      <!-- CONTROL PANEL -->
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <i class="bi bi-sliders"></i> Simulation Controls
+        </div>
+        <div class="card-panel-body">
+          <div class="control-row">
+            <div class="control-group">
+              <label class="control-label" for="numCustomers">Number of Customers</label>
+              <input type="number" id="numCustomers" class="control-input"
+                     min="1" max="200" value="10" placeholder="e.g. 10" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="numServers">Number of Servers</label>
+              <input type="number" id="numServers" class="control-input"
+                     min="1" max="50" value="2" placeholder="e.g. 2" />
+            </div>
+            <div>
+              <button class="btn-simulate" id="btnSimulate">
+                <i class="bi bi-play-fill"></i> Start Simulation
+              </button>
+            </div>
+            <div class="spin-wrap" id="spinner">
+              <div class="spinner"></div> Running simulation&hellip;
+            </div>
+          </div>
+          <span class="error-msg" id="inputError">Enter valid numbers (Customers: 1-200, Servers: 1-50).</span>
+          
+          <div class="server-badges mt-3" id="serverBadges" style="display:none;">
+            <!-- Server Badges will be generated dynamically here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PROBABILITY REFERENCE TABLES -->
+      <div class="card-panel section">
+        <div class="card-panel-header">
+          <i class="bi bi-table"></i> Probability Distribution Tables
+        </div>
+        <div class="card-panel-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <p class="mb-2" style="font-size:12px;font-weight:600;color:var(--neutral-600);">Inter-Arrival Time Distribution</p>
+              <div class="prob-table-wrap">
+                <table class="table table-bordered prob-table mb-0">
+                  <thead>
+                    <tr>
+                      <th>Inter-Arrival (min)</th><th>Probability</th>
+                      <th>Cumulative</th><th>RN Range</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>0</td><td>0.20</td><td>0.20</td><td>000 &ndash; 199</td></tr>
+                    <tr><td>1</td><td>0.20</td><td>0.40</td><td>200 &ndash; 399</td></tr>
+                    <tr><td>2</td><td>0.20</td><td>0.60</td><td>400 &ndash; 599</td></tr>
+                    <tr><td>3</td><td>0.20</td><td>0.80</td><td>600 &ndash; 799</td></tr>
+                    <tr><td>4</td><td>0.20</td><td>1.00</td><td>800 &ndash; 999</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <p class="mb-2" style="font-size:12px;font-weight:600;color:var(--neutral-600);">Service Type &amp; Duration Distribution</p>
+              <div class="prob-table-wrap">
+                <table class="table table-bordered prob-table mb-0">
+                  <thead>
+                    <tr>
+                      <th>Service Type</th><th>Duration</th>
+                      <th>Probability</th><th>RN Range</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>New</td><td>1 min</td><td>0.10</td><td>000 &ndash; 099</td></tr>
+                    <tr><td>Delete</td><td>2 min</td><td>0.15</td><td>100 &ndash; 249</td></tr>
+                    <tr><td>Deposit</td><td>3 min</td><td>0.20</td><td>250 &ndash; 449</td></tr>
+                    <tr><td>Withdraw</td><td>4 min</td><td>0.35</td><td>450 &ndash; 799</td></tr>
+                    <tr><td>Transfer</td><td>5 min</td><td>0.20</td><td>800 &ndash; 999</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS SECTION -->
+      <div class="results-section section" id="resultsSection">
+
+        <!-- Stats -->
+        <div class="stats-grid fade-in" id="statsGrid"></div>
+
+        <!-- Charts -->
+        <div class="charts-grid section fade-in">
+          <div class="chart-box">
+            <div class="chart-title"><i class="bi bi-bar-chart-fill"></i> Waiting Time per Customer</div>
+            <div class="chart-canvas-wrap"><canvas id="waitChart"></canvas></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title"><i class="bi bi-pie-chart-fill"></i> Server Load (Call Count)</div>
+            <div class="chart-canvas-wrap"><canvas id="utilChart"></canvas></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title"><i class="bi bi-graph-up-arrow"></i> Queue Evolution Over Time</div>
+            <div class="chart-canvas-wrap"><canvas id="queueLineChart"></canvas></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title"><i class="bi bi-clock-history"></i> Server Utilization (Time)</div>
+            <div class="chart-canvas-wrap"><canvas id="serverTimeUtilChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card-panel section fade-in">
+          <div class="card-panel-header">
+            <i class="bi bi-grid-3x3"></i> Simulation Results Table
+          </div>
+          <div class="card-panel-body p-0">
+            <div class="table-wrapper">
+              <table class="sim-table">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Arrival Time</th><th>Service Type</th>
+                    <th>Duration</th><th>Start Time</th><th>End Time</th>
+                    <th>Wait (min)</th><th>Server</th>
+                  </tr>
+                </thead>
+                <tbody id="simTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /results-section -->
+    </div><!-- /container -->
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+   
+    <script src="simulation.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
